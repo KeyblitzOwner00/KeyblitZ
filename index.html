@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEYBLITZ // Rockstar Typing & Arcade OS</title>
+  <style>
+    :root { --panel: rgba(11,16,28,0.78); --border: rgba(255,255,255,0.16); --text: #f8fafc; --muted: #cbd5e1; --accent: #00f0ff; --accent2: #a855f7; --good: #10b981; --bad: #ef4444; --warn: #f59e0b; --gold: #fbbf24; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; display: flex; justify-content: center; padding: 1.4rem; overflow-x: hidden; background: #060911; }
+    #wallpaper-bg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 15% 20%, #0f294a 0%, #090d16 55%, #04060b 100%); background-size: cover; background-position: center; transition: background 0.5s ease; }
+    #wallpaper-tint { position: fixed; inset: 0; z-index: 1; background: rgba(4,7,14,0.48); pointer-events: none; }
+    #intro-screen { position: fixed; inset: 0; z-index: 999; background: radial-gradient(circle at center, #131c31 0%, #03050a 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5rem; gap: 0.85rem; transition: opacity 0.85s ease, visibility 0.85s; }
+    #intro-screen.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    .rockstar-avatar { font-size: 4.8rem; filter: drop-shadow(0 0 24px rgba(0,240,255,0.5)); animation: rockBounce 1.4s ease-in-out infinite alternate; }
+    @keyframes rockBounce { from { transform: translateY(0) rotate(-4deg) scale(0.98); } to { transform: translateY(-8px) rotate(5deg) scale(1.04); } }
+    .intro-sub { font-size: 1.15rem; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #94a3b8; }
+    .intro-main { font-size: clamp(2.8rem,7vw,4.8rem); font-weight: 900; letter-spacing: 4px; background: linear-gradient(90deg,#00f0ff,#a855f7,#ec4899,#00f0ff); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 2.4s linear infinite; }
+    @keyframes shimmer { to { background-position: 200% center; } }
+    .continue-btn { background: linear-gradient(90deg,#00f0ff,#7c3aed); color: #050811; border: none; padding: 0.9rem 2rem; border-radius: 99px; font-size: 1.05rem; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 0 28px rgba(0,240,255,0.45); transition: transform 0.15s; }
+    .continue-btn:hover { transform: scale(1.06); }
+    .app-shell { position: relative; z-index: 2; width: 100%; max-width: 1100px; display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; align-items: start; opacity: 0; transform: translateY(14px); transition: opacity 0.8s ease 0.2s, transform 0.8s ease 0.2s; }
+    .app-shell.visible { opacity: 1; transform: translateY(0); }
+    @media (max-width: 840px) { .app-shell { grid-template-columns: 1fr; } }
+    .sidebar, .deck-card, .hud-card { background: var(--panel); backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: 18px; }
+    .sidebar { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.05rem; box-shadow: 0 16px 36px rgba(0,0,0,0.45); }
+    .brand { font-size: 1.35rem; font-weight: 900; letter-spacing: 1px; display: flex; align-items: center; gap: 0.5rem; }
+    .brand-tag { background: var(--accent); color: #050811; font-size: 0.7rem; padding: 2px 6px; border-radius: 5px; font-weight: 800; }
+    .nav-list { display: flex; flex-direction: column; gap: 0.4rem; }
+    .nav-item { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 0.72rem 0.9rem; border-radius: 12px; text-align: left; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .nav-item.active { background: rgba(0,240,255,0.16); border-color: var(--accent); color: var(--accent); }
+    .side-section { border-top: 1px solid var(--border); padding-top: 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; }
+    .side-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 700; }
+    .music-select { width: 100%; background: rgba(0,0,0,0.45); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 0.65rem; border-radius: 9px; font-size: 0.84rem; font-weight: 600; outline: none; cursor: pointer; }
+    .mode-pill-btn { background: rgba(168,85,247,0.18); border: 1px solid var(--accent2); color: #e9d5ff; padding: 0.55rem 0.75rem; border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .mode-pill-btn.manual { background: rgba(255,255,255,0.06); border-color: var(--border); color: var(--muted); }
+    .wp-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.45rem; }
+    .wp-swatch { height: 28px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; transition: transform 0.15s; }
+    .wp-swatch:hover { transform: scale(1.08); }
+    .upload-btn { background: rgba(0,240,255,0.12); border: 1px dashed var(--accent); color: var(--accent); padding: 0.5rem; border-radius: 9px; font-size: 0.78rem; font-weight: 700; text-align: center; cursor: pointer; }
+    .main-area { display: flex; flex-direction: column; gap: 1rem; }
+    .hud-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.9rem; }
+    .hud-card { border-radius: 14px; padding: 0.85rem 1rem; display: flex; flex-direction: column; align-items: center; }
+    .hud-num { font-size: 1.75rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .hud-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .deck-card { padding: 1.45rem; box-shadow: 0 20px 45px rgba(0,0,0,0.45); }
+    .lesson-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .lesson-btn { background: rgba(0,0,0,0.42); border: 1px solid var(--border); color: var(--muted); padding: 0.45rem 0.78rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .lesson-btn.active { background: var(--accent); color: #050811; border-color: var(--accent); }
+    .target-text { font-family: "Consolas", monospace; font-size: 1.26rem; line-height: 1.75; background: rgba(0,0,0,0.55); border: 1px solid var(--border); padding: 1.05rem; border-radius: 12px; margin-bottom: 0.85rem; user-select: none; }
+    .char.ok { color: var(--good); }
+    .char.err { color: var(--bad); background: rgba(239,68,68,0.25); border-radius: 3px; }
+    .char.now { border-bottom: 3px solid var(--accent); }
+    textarea { width: 100%; background: rgba(0,0,0,0.55); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 0.9rem; font-size: 1.1rem; line-height: 1.6; outline: none; resize: vertical; }
+    textarea:focus { border-color: var(--accent); }
+    #practice-box { font-family: "Consolas", monospace; height: 88px; }
+    #writer-box { height: 360px; }
+    .visual-kb { margin-top: 0.95rem; display: flex; flex-direction: column; gap: 0.35rem; align-items: center; user-select: none; }
+    .kb-row { display: flex; gap: 0.35rem; }
+    .kb-key { width: 37px; height: 35px; border-radius: 7px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: var(--muted); font-family: "Consolas", monospace; font-size: 0.84rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: 0.08s; }
+    .kb-key.home-anchor { border-bottom: 2px solid var(--accent); color: var(--text); }
+    .kb-key.lit { background: var(--accent); color: #050811; transform: scale(0.92); box-shadow: 0 0 14px var(--accent); }
+    @media (max-width: 600px) { .visual-kb { display: none; } }
+    .bar-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 0.75rem; flex-wrap: wrap; }
+    .btn { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--border); padding: 0.6rem 1.15rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-neon { background: var(--accent); color: #050811; border: none; }
+    .games-bar { display: grid; grid-template-columns: repeat(5,1fr); gap: 0.5rem; margin-bottom: 0.85rem; }
+    @media (max-width: 650px) { .games-bar { grid-template-columns: repeat(2,1fr); } }
+    .g-tab { background: rgba(0,0,0,0.45); border: 1px solid var(--border); color: var(--text); padding: 0.65rem 0.4rem; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .g-tab.active { border-color: var(--accent); background: rgba(0,240,255,0.2); color: var(--accent); }
+    .goal-strip { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.45rem; }
+    .champ-progress { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin-bottom: 0.9rem; }
+    .champ-fill { height: 100%; width: 0%; background: linear-gradient(90deg,var(--accent),var(--gold)); transition: width 0.25s ease; }
+    .stage { position: relative; height: 330px; background: radial-gradient(circle at 50% 30%, #131c33 0%, #050811 100%); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; box-shadow: inset 0 0 40px rgba(0,0,0,0.8); }
+    .stage.shake { animation: screenShake 0.2s ease-in-out; }
+    @keyframes screenShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,4px); } 50% { transform: translate(6px,-4px); } 75% { transform: translate(-4px,-3px); } }
+    .lives-badge { position: absolute; top: 12px; left: 14px; font-size: 1.05rem; background: rgba(0,0,0,0.55); padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); }
+    .letter-orb { font-family: "Consolas", monospace; font-size: 4.2rem; font-weight: 900; color: var(--accent); border: 3px solid var(--accent); box-shadow: 0 0 28px rgba(0,240,255,0.35); padding: 0.35rem 1.45rem; border-radius: 18px; background: rgba(0,0,0,0.72); }
+    .sec-bar { width: 60%; height: 12px; background: rgba(255,255,255,0.14); border-radius: 99px; overflow: hidden; margin-top: 1.15rem; }
+    .sec-fill { height: 100%; width: 100%; background: linear-gradient(90deg,var(--accent),#38bdf8); }
+    .arrow-shot { position: absolute; left: 85px; top: 50%; font-size: 2.2rem; transform: translateY(-50%); animation: flyArrow 0.2s linear forwards; }
+    @keyframes flyArrow { from { left: 85px; } to { left: calc(100% - 135px); } }
+    .ufo { position: absolute; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#c084fc,#4c1d95); border: 2px solid var(--accent); color: #fff; font-family: "Consolas", monospace; font-size: 1.4rem; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(168,85,247,0.8); }
+    .laser-beam { position: absolute; bottom: 0; width: 5px; background: linear-gradient(to top,#fff,var(--accent)); box-shadow: 0 0 16px var(--accent); pointer-events: none; }
+    .fx-pop { position: absolute; font-size: 2.3rem; pointer-events: none; animation: popFade 0.45s ease-out forwards; }
+    @keyframes popFade { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+    .champ-banner { text-align: center; padding: 1.5rem; animation: popIn 0.5s ease; }
+    @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .hidden { display: none !important; }
+    .coach-toast { position: fixed; bottom: 1.5rem; right: 1.5rem; max-width: 370px; background: #0f172a; border: 2px solid var(--warn); border-radius: 14px; padding: 1.1rem; display: flex; gap: 0.85rem; z-index: 99; box-shadow: 0 18px 40px rgba(0,0,0,0.75); }
+  </style>
+</head>
+<body>
+  <div id="wallpaper-bg"></div>
+  <div id="wallpaper-tint"></div>
+
+  <div id="intro-screen">
+    <div class="rockstar-avatar">🎸🤘</div>
+    <div class="intro-sub">Welcome to</div>
+    <div class="intro-main">KEYBLITZ!</div>
+    <p style="font-size:1.1rem;color:var(--muted);max-width:420px;margin-bottom:0.5rem;">Would you like to continue to your typing & arcade studio?</p>
+    <button class="continue-btn" onclick="enterStudio()">YES, CONTINUE ▶</button>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar">
+      <div class="brand">⚡ KEYBLITZ <span class="brand-tag">OS</span></div>
+      <nav class="nav-list">
+        <button class="nav-item active" id="nav-practice" onclick="openTab('practice')">🎯 Row & Speed Tutor</button>
+        <button class="nav-item" id="nav-games" onclick="openTab('games')">🕹️ 10K Champion Arcade</button>
+        <button class="nav-item" id="nav-writer" onclick="openTab('writer')">📝 Story & Notes</button>
+      </nav>
+
+      <div class="side-section">
+        <label class="side-label">🎵 Chill Background Music</label>
+        <select class="music-select" id="music-track" onchange="changeMusicTrack(this.value)">
+          <option value="off">🔇 Music Off</option>
+          <option value="lofi">🌌 Lo-Fi Space Chords</option>
+          <option value="zen">🎹 Zen Rain Piano</option>
+        </select>
+        <button class="mode-pill-btn manual" id="music-mode-btn" onclick="toggleTypingMusicMode()">⌨️ Mode: Type Manually</button>
+      </div>
+
+      <div class="side-section">
+        <label class="side-label">🖼️ Wallpapers</label>
+        <div class="wp-grid">
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#0f294a,#00f0ff)" onclick="setPresetWallpaper('cyber')"></div>
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#2e0854,#ff007f)" onclick="setPresetWallpaper('tokyo')"></div>
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#022c22,#10b981)" onclick="setPresetWallpaper('emerald')"></div>
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#450a0a,#f97316)" onclick="setPresetWallpaper('inferno')"></div>
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#1e1b4b,#8b5cf6)" onclick="setPresetWallpaper('royal')"></div>
+          <div class="wp-swatch" style="background:linear-gradient(135deg,#18181b,#eab308)" onclick="setPresetWallpaper('gold')"></div>
+        </div>
+        <label class="upload-btn">📁 Upload Custom Picture<input type="file" accept="image/*" hidden onchange="uploadWallpaper(event)" /></label>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <section id="sec-practice">
+        <div class="hud-row">
+          <div class="hud-card"><div class="hud-num" id="wpm">0</div><div class="hud-lbl">WPM Speed</div></div>
+          <div class="hud-card"><div class="hud-num" id="acc">100%</div><div class="hud-lbl">Accuracy</div></div>
+          <div class="hud-card"><div class="hud-num" id="sec">0s</div><div class="hud-lbl">Elapsed</div></div>
+        </div>
+        <div class="deck-card" style="margin-top:1rem;">
+          <div class="lesson-bar">
+            <button class="lesson-btn active" id="ls-home" onclick="setLesson('home')">1. Home Row (asdf jkl;)</button>
+            <button class="lesson-btn" id="ls-top" onclick="setLesson('top')">2. Top Row (qwerty)</button>
+            <button class="lesson-btn" id="ls-bottom" onclick="setLesson('bottom')">3. Bottom Row (zxcv)</button>
+            <button class="lesson-btn" id="ls-numbers" onclick="setLesson('numbers')">4. Numbers (1234)</button>
+            <button class="lesson-btn" id="ls-sentences" onclick="setLesson('sentences')">5. Full Sentences</button>
+          </div>
+          <div class="target-text" id="target-text"></div>
+          <textarea id="practice-box" placeholder="Place your fingers on A S D F and J K L ; then start typing..." spellcheck="false"></textarea>
+          <div class="visual-kb" id="visual-kb"></div>
+          <div class="bar-actions">
+            <span style="font-size:0.85rem;color:var(--muted);">Row Coach pops up if you miss 3+ keys on a row!</span>
+            <button class="btn btn-neon" onclick="nextDrill()">Next Line ↻</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-games" class="hidden">
+        <div class="hud-row">
+          <div class="hud-card"><div class="hud-num" id="g-score">0</div><div class="hud-lbl">Score / 10,000</div></div>
+          <div class="hud-card"><div class="hud-num" id="g-combo">0x</div><div class="hud-lbl">Combo Multiplier</div></div>
+          <div class="hud-card"><div class="hud-num" id="g-best">0</div><div class="hud-lbl">High Score</div></div>
+        </div>
+        <div class="deck-card" style="margin-top:1rem;">
+          <div class="games-bar">
+            <button class="g-tab active" id="gt-archer" onclick="pickGame('archer')">🏹 Archer Shot</button>
+            <button class="g-tab" id="gt-reflex" onclick="pickGame('reflex')">⚡ 3s Reflex</button>
+            <button class="g-tab" id="gt-ufo" onclick="pickGame('ufo')">🛸 UFO Laser</button>
+            <button class="g-tab" id="gt-dragon" onclick="pickGame('dragon')">🐉 Dragon Raid</button>
+            <button class="g-tab" id="gt-defuse" onclick="pickGame('defuse')">💣 Wire Defuse</button>
+          </div>
+          <div class="goal-strip"><span>Road to <b>10,000 PTS</b> Grand Champion</span><span id="champ-pct">0%</span></div>
+          <div class="champ-progress"><div class="champ-fill" id="champ-fill"></div></div>
+          <div class="stage" id="stage"><p style="color:var(--muted);">3 Lives • Reach <b>10,000 Points</b> to become Champion!</p></div>
+          <div class="bar-actions">
+            <span id="g-desc" style="font-size:0.85rem;color:var(--muted);">Hit the target letter within 3.0s to fire an arrow!</span>
+            <button class="btn btn-neon" onclick="launchGame()">LAUNCH GAME ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-writer" class="hidden">
+        <div class="hud-row">
+          <div class="hud-card"><div class="hud-num" id="w-words">0</div><div class="hud-lbl">Words</div></div>
+          <div class="hud-card"><div class="hud-num" id="w-chars">0</div><div class="hud-lbl">Characters</div></div>
+          <div class="hud-card"><div class="hud-num" id="w-time">0m</div><div class="hud-lbl">Read Time</div></div>
+        </div>
+        <div class="deck-card" style="margin-top:1rem;">
+          <textarea id="writer-box" placeholder="Write stories, ideas, or notes here—auto-saves in Chrome..."></textarea>
+          <div class="bar-actions">
+            <span id="save-msg" style="font-size:0.85rem;color:var(--muted);">Saved in browser</span>
+            <div><button class="btn" onclick="copyNotes()">Copy</button> <button class="btn" onclick="clearNotes()">Clear</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="coach-toast hidden" id="coach-toast">
+    <div style="font-size:2.1rem;">🤖</div>
+    <div>
+      <h4 style="color:var(--warn);margin-bottom:0.25rem;">Row Coach Alert!</h4>
+      <p id="coach-msg" style="font-size:0.86rem;line-height:1.4;margin-bottom:0.65rem;"></p>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn btn-neon" style="padding:0.4rem 0.75rem;font-size:0.8rem;" id="coach-go">Practice Row</button>
+        <button class="btn" style="padding:0.4rem 0.75rem;font-size:0.8rem;" onclick="closeCoach()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let audioCtx = null, musicInterval = null, currentTrack = "off", typeWithMusic = false;
+    function getAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playRockstarGuitar() {
+      const ctx = getAudio(), now = ctx.currentTime;
+      const growl = ctx.createOscillator(), shaper = ctx.createWaveShaper(), filt = ctx.createBiquadFilter(), gGain = ctx.createGain();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) { const x = (i * 2) / 256 - 1; curve[i] = ((28) * x * 20 * (Math.PI / 180)) / (Math.PI + 25 * Math.abs(x)); }
+      shaper.curve = curve; growl.type = "sawtooth";
+      growl.frequency.setValueAtTime(75, now); growl.frequency.exponentialRampToValueAtTime(164.81, now + 0.45);
+      filt.type = "lowpass"; filt.frequency.setValueAtTime(1100, now);
+      gGain.gain.setValueAtTime(0.01, now); gGain.gain.linearRampToValueAtTime(0.22, now + 0.08); gGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      growl.connect(shaper); shaper.connect(filt); filt.connect(gGain); gGain.connect(ctx.destination);
+      growl.start(now); growl.stop(now + 0.56);
+
+      [329.63, 392.00, 493.88, 659.25].forEach(function(freq, idx) {
+        const st = now + 0.45 + idx * 0.14, osc = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, st); f.type = "lowpass"; f.frequency.setValueAtTime(2400, st);
+        g.gain.setValueAtTime(0.001, st); g.gain.linearRampToValueAtTime(0.2, st + 0.02); g.gain.exponentialRampToValueAtTime(0.001, st + 1.1);
+        osc.connect(f); f.connect(g); g.connect(ctx.destination); osc.start(st); osc.stop(st + 1.15);
+      });
+    }
+
+    function enterStudio() {
+      playRockstarGuitar();
+      document.getElementById("intro-screen").classList.add("fade-out");
+      document.getElementById("app-shell").classList.add("visible");
+    }
+
+    function changeMusicTrack(track) {
+      currentTrack = track; document.getElementById("music-track").value = track; clearInterval(musicInterval);
+      if (track === "off") return;
+      const ctx = getAudio();
+      const chords = track === "lofi"
+        ? [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,349.23],[196,246.94,293.66,392]]
+        : [[293.66,349.23,440,523.25],[246.94,293.66,392,493.88],[261.63,329.63,392,493.88],[220,261.63,329.63,440]];
+      let step = 0;
+      function playChord() {
+        if (currentTrack === "off") return;
+        const now = ctx.currentTime;
+        chords[step % chords.length].forEach(function(freq) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.045, now + 0.6); g.gain.exponentialRampToValueAtTime(0.001, now + 3.4);
+          osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 3.5);
+        });
+        step++;
+      }
+      playChord(); musicInterval = setInterval(playChord, 3500);
+    }
+
+    function toggleTypingMusicMode() {
+      typeWithMusic = !typeWithMusic;
+      const btn = document.getElementById("music-mode-btn");
+      btn.classList.toggle("manual", !typeWithMusic);
+      btn.textContent = typeWithMusic ? "🎵 Mode: Type w/ Music" : "⌨️ Mode: Type Manually";
+      if (typeWithMusic && currentTrack === "off") changeMusicTrack("lofi");
+      if (!typeWithMusic) changeMusicTrack("off");
+    }
+
+    function playFx(type) {
+      if (!audioCtx) return;
+      const ctx = getAudio(), now = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      if (type === "click") { osc.type = "triangle"; osc.frequency.setValueAtTime(540, now); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045); osc.start(now); osc.stop(now + 0.05); }
+      else if (type === "hit") { osc.type = "sine"; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.12); g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14); osc.start(now); osc.stop(now + 0.14); }
+      else if (type === "hurt") { osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.25); g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.26); osc.start(now); osc.stop(now + 0.26); }
+      else if (type === "champ") {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i) {
+          const o = ctx.createOscillator(), gn = ctx.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(f, now + i * 0.12);
+          gn.gain.setValueAtTime(0.18, now + i * 0.12); gn.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.6);
+          o.connect(gn); gn.connect(ctx.destination); o.start(now + i * 0.12); o.stop(now + i * 0.12 + 0.65);
+        });
+      }
+    }
+
+    const kbContainer = document.getElementById("visual-kb"), homeAnchors = new Set(["A","S","D","F","J","K","L",";"]);
+    [["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L",";"],["Z","X","C","V","B","N","M",",",".","/"]].forEach(function(row) {
+      const rDiv = document.createElement("div"); rDiv.className = "kb-row";
+      row.forEach(function(k) {
+        const kDiv = document.createElement("div");
+        kDiv.className = "kb-key" + (homeAnchors.has(k) ? " home-anchor" : "");
+        kDiv.id = "vkey-" + k; kDiv.textContent = k; rDiv.appendChild(kDiv);
+      });
+      kbContainer.appendChild(rDiv);
+    });
+    window.addEventListener("keydown", function(e) {
+      const el = document.getElementById("vkey-" + e.key.toUpperCase());
+      if (el) { el.classList.add("lit"); setTimeout(function() { el.classList.remove("lit"); }, 130); }
+    });
+
+    const wpBg = document.getElementById("wallpaper-bg");
+    const presetStyles = {
+      cyber: "radial-gradient(circle at 15% 20%,#0f294a 0%,#090d16 55%,#04060b 100%)",
+      tokyo: "linear-gradient(135deg,#2e0854 0%,#6b21a8 45%,#db2777 100%)",
+      emerald: "linear-gradient(135deg,#022c22 0%,#065f46 50%,#047857 100%)",
+      inferno: "linear-gradient(135deg,#450a0a 0%,#991b1b 50%,#ea580c 100%)",
+      royal: "linear-gradient(135deg,#1e1b4b 0%,#3730a3 50%,#7e22ce 100%)",
+      gold: "linear-gradient(135deg,#18181b 0%,#3f3f46 55%,#a16207 100%)"
+    };
+    function setPresetWallpaper(k) { wpBg.style.backgroundImage = presetStyles[k]; localStorage.setItem("kb_wp_mode", "preset"); localStorage.setItem("kb_wp_data", k); }
+    function uploadWallpaper(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = function() { wpBg.style.backgroundImage = "url('" + r.result + "')"; localStorage.setItem("kb_wp_mode", "image"); localStorage.setItem("kb_wp_data", r.result); }; r.readAsDataURL(f);
+    }
+    if (localStorage.getItem("kb_wp_mode") === "image") wpBg.style.backgroundImage = "url('" + localStorage.getItem("kb_wp_data") + "')";
+    else if (presetStyles[localStorage.getItem("kb_wp_data")]) wpBg.style.backgroundImage = presetStyles[localStorage.getItem("kb_wp_data")];
+
+    const lessons = {
+      home: ["asdf jkl; asdf jkl; fdsa ;lkj fdsa ;lkj asdfg hjkl; asdfg hjkl;", "a sad lad had a glass salad; ask dad if all falls dashed past a hall", "jkl; fdsa lash dash flask glass hall fall shall salad salsa"],
+      top: ["qwer uiop qwer uiop rewq poiu qwer tyui op[] qwerty uiop", "quiet poets write witty poetry while two reporters type top priority quotes"],
+      bottom: ["zxcv bnm, zxcv bnm, vcxz ,mnb zxcvbnm zxcv bnm, ./", "zany zebras zoom past seven brave oxen boxing near calm cozy caves"],
+      numbers: ["1234 7890 1234 5678 9012 4321 0987 1029 3847 5610", "room 402 has 18 desks, 36 chairs, and 95 keyboards ready by 2026"],
+      sentences: ["Fast fingers come from smooth rhythm rather than slamming the keys hard.", "Customizing your own website in Chrome is one of the coolest skills to learn."]
+    };
+    const rowSets = { top: new Set("qwertyuiop"), home: new Set("asdfghjkl;"), bottom: new Set("zxcvbnm,./") };
+    const rowLabels = { top: "Top Row (Q-P)", home: "Home Row (A-;)", bottom: "Bottom Row (Z-/)" };
+    let activeLesson = "home", targetStr = "", tStart = null, tTimer = null, mistakes = { top: 0, home: 0, bottom: 0 }, missedIdx = new Set();
+    const targetBox = document.getElementById("target-text"), inputBox = document.getElementById("practice-box");
+
+    function setLesson(k) {
+      activeLesson = k;
+      document.querySelectorAll(".lesson-btn").forEach(function(b) { b.classList.remove("active"); });
+      document.getElementById("ls-" + k).classList.add("active");
+      nextDrill();
+    }
+
+    function nextDrill() {
+      clearInterval(tTimer); tStart = null; inputBox.value = "";
+      document.getElementById("wpm").textContent = "0"; document.getElementById("acc").textContent = "100%"; document.getElementById("sec").textContent = "0s";
+      mistakes = { top: 0, home: 0, bottom: 0 }; missedIdx.clear(); closeCoach();
+      const pool = lessons[activeLesson];
+      targetStr = pool[Math.floor(Math.random() * pool.length)];
+      targetBox.innerHTML = targetStr.split("").map(function(c, i) { return '<span class="char ' + (i === 0 ? "now" : "") + '">' + c + '</span>'; }).join("");
+      inputBox.focus();
+    }
+
+    inputBox.addEventListener("input", function() {
+      playFx("click");
+      if (typeWithMusic && currentTrack === "off") changeMusicTrack("lofi");
+      const val = inputBox.value;
+      if (!tStart && val.length > 0) { tStart = Date.now(); tTimer = setInterval(refreshStats, 200); }
+      const spans = targetBox.querySelectorAll(".char"); let okCount = 0;
+      spans.forEach(function(sp, i) {
+        sp.className = "char";
+        if (i < val.length) {
+          if (val[i] === targetStr[i]) { sp.classList.add("ok"); okCount++; }
+          else {
+            sp.classList.add("err");
+            if (!missedIdx.has(i)) {
+              missedIdx.add(i); const ch = targetStr[i].toLowerCase();
+              if (rowSets.top.has(ch)) mistakes.top++; else if (rowSets.home.has(ch)) mistakes.home++; else if (rowSets.bottom.has(ch)) mistakes.bottom++;
+            }
+          }
+        } else if (i === val.length) sp.classList.add("now");
+      });
+      document.getElementById("acc").textContent = (val.length ? Math.round((okCount / val.length) * 100) : 100) + "%";
+      refreshStats();
+      if (val.length >= targetStr.length) {
+        clearInterval(tTimer); let badRow = null, max = 2;
+        for (const entry of Object.entries(mistakes)) { if (entry[1] > max) { max = entry[1]; badRow = entry[0]; } }
+        if (badRow) {
+          document.getElementById("coach-msg").textContent = "You had " + max + " slips on the " + rowLabels[badRow] + ". Practice that row now?";
+          document.getElementById("coach-go").onclick = function() { setLesson(badRow); };
+          document.getElementById("coach-toast").classList.remove("hidden");
+        }
+      }
+    });
+    function closeCoach() { document.getElementById("coach-toast").classList.add("hidden"); }
+    function refreshStats() {
+      if (!tStart) return;
+      document.getElementById("sec").textContent = Math.max(1, Math.floor((Date.now() - tStart) / 1000)) + "s";
+      const wpm = Math.round((inputBox.value.length / 5) / ((Date.now() - tStart) / 60000));
+      document.getElementById("wpm").textContent = isFinite(wpm) ? wpm : 0;
+    }
+
+    const CHAMPION_GOAL = 10000, alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let currentGame = "archer", loopId = null, playing = false, pts = 0, combo = 0, lives = 3;
+    const descriptions = {
+      archer: "Hit the target letter in 3.0s to shoot an arrow! Reach 10,000 pts!",
+      reflex: "Smash the glowing orb in under 3.0s for massive combo points!",
+      ufo: "Vaporize descending UFOs with laser beams before losing 3 shields!",
+      dragon: "Strike the Dragon with rapid 3.0s sword hits for boss bonuses!",
+      defuse: "Defuse 4-letter cyber bombs within 3.0s each to become Champion!"
+    };
+
+    function pickGame(g) {
+      endGame(); currentGame = g;
+      document.querySelectorAll(".g-tab").forEach(function(b) { b.classList.remove("active"); });
+      document.getElementById("gt-" + g).classList.add("active");
+      document.getElementById("g-desc").textContent = descriptions[g];
+      document.getElementById("g-best").textContent = localStorage.getItem("kb_best_" + g) || 0;
+      resetHud();
+      document.getElementById("stage").innerHTML = '<p style="color:var(--muted);">3 Lives • Reach <b>10,000 Points</b> to become Champion!</p>';
+    }
+
+    function resetHud() {
+      pts = 0; combo = 0; lives = 3;
+      document.getElementById("g-score").textContent = "0"; document.getElementById("g-combo").textContent = "0x";
+      document.getElementById("champ-fill").style.width = "0%"; document.getElementById("champ-pct").textContent = "0%";
+    }
+    function endGame() { playing = false; clearInterval(loopId); document.onkeydown = null; }
+    function shakeStage() { const st = document.getElementById("stage"); st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake"); }
+    function renderLives() { return '<div class="lives-badge">' + "❤️".repeat(lives) + "🖤".repeat(3 - lives) + '</div>'; }
+
+    function addScore(basePts) {
+      combo++; const mult = Math.min(10, 1 + Math.floor(combo / 3)); pts += basePts * mult;
+      document.getElementById("g-score").textContent = pts.toLocaleString(); document.getElementById("g-combo").textContent = mult + "x";
+      const pct = Math.min(100, Math.round((pts / CHAMPION_GOAL) * 100));
+      document.getElementById("champ-fill").style.width = pct + "%"; document.getElementById("champ-pct").textContent = pct + "%";
+      const best = Math.max(pts, Number(localStorage.getItem("kb_best_" + currentGame) || 0));
+      localStorage.setItem("kb_best_" + currentGame, best); document.getElementById("g-best").textContent = best.toLocaleString();
+      if (pts >= CHAMPION_GOAL) {
+        endGame(); playFx("champ");
+        document.getElementById("stage").innerHTML = '<div class="champ-banner"><div style="font-size:4.5rem;">🏆👑</div><h2 style="color:var(--gold);font-size:1.8rem;margin:0.4rem 0;">10,000 PTS — YOU ARE THE CHAMPION!</h2><p style="color:var(--muted);">Unstoppable keyboard mastery on <b>' + currentGame.toUpperCase() + '</b>!</p></div>';
+        return true;
+      }
+      return false;
+    }
+
+    function loseLife(msg) {
+      lives--; combo = 0; document.getElementById("g-combo").textContent = "1x"; playFx("hurt"); shakeStage();
+      if (lives <= 0) {
+        endGame();
+        document.getElementById("stage").innerHTML = '<div style="text-align:center;"><div style="font-size:3rem;">💀</div><h3 style="margin:0.4rem 0;">' + msg + '</h3><p style="color:var(--muted);">Final Score: <b>' + pts.toLocaleString() + '</b> / 10,000</p></div>';
+        return true;
+      }
+      return false;
+    }
+
+    function popEffect(x, y, icon) {
+      const st = document.getElementById("stage"), d = document.createElement("div");
+      d.className = "fx-pop"; d.textContent = icon; d.style.left = x + "px"; d.style.top = y + "px";
+      st.appendChild(d); setTimeout(function() { d.remove(); }, 450);
+    }
+
+    function launchGame() {
+      endGame(); resetHud(); playing = true;
+      if (currentGame === "archer") startArcher();
+      else if (currentGame === "reflex") startReflex();
+      else if (currentGame === "ufo") startUfo();
+      else if (currentGame === "dragon") startDragon();
+      else if (currentGame === "defuse") startDefuse();
+    }
+
+    function startArcher() {
+      const st = document.getElementById("stage"); let key = "", ms = 3000;
+      function next() {
+        key = alpha[Math.floor(Math.random() * alpha.length)]; ms = 3000;
+        st.innerHTML = renderLives() + '<div style="width:85%;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:4rem;">🏹</div><div class="letter-orb">🎯 ' + key + '</div></div><div class="sec-bar"><div class="sec-fill" id="s-bar"></div></div>';
+      }
+      next();
+      loopId = setInterval(function() {
+        ms -= 50; const b = document.getElementById("s-bar"); if (b) b.style.width = Math.max(0, (ms / 3000) * 100) + "%";
+        if (ms <= 0 && !loseLife("Out of Arrows!")) next();
+      }, 50);
+      document.onkeydown = function(e) {
+        if (playing && e.key.toUpperCase() === key) {
+          playFx("hit"); const a = document.createElement("div"); a.className = "arrow-shot"; a.textContent = "➵"; st.appendChild(a);
+          setTimeout(function() { if (!playing) return; popEffect(st.clientWidth - 140, st.clientHeight / 2 - 25, "💥"); if (!addScore(250)) next(); }, 190);
+        }
+      };
+    }
+
+    function startReflex() {
+      const st = document.getElementById("stage"); let key = "", ms = 3000;
+      function next() { key = alpha[Math.floor(Math.random() * alpha.length)]; ms = 3000; st.innerHTML = renderLives() + '<div class="letter-orb">' + key + '</div><div class="sec-bar"><div class="sec-fill" id="s-bar"></div></div>'; }
+      next();
+      loopId = setInterval(function() {
+        ms -= 50; const b = document.getElementById("s-bar"); if (b) b.style.width = Math.max(0, (ms / 3000) * 100) + "%";
+        if (ms <= 0 && !loseLife("Too Slow!")) next();
+      }, 50);
+      document.onkeydown = function(e) {
+        if (playing && e.key.toUpperCase() === key) { playFx("hit"); popEffect(st.clientWidth / 2 - 20, st.clientHeight / 2 - 30, "⚡"); if (!addScore(250)) next(); }
+      };
+    }
+
+    function startUfo() {
+      const st = document.getElementById("stage"); st.innerHTML = renderLives(); let ufos = [], tick = 0;
+      loopId = setInterval(function() {
+        tick++;
+        if (tick % 22 === 1) {
+          const ch = alpha[Math.floor(Math.random() * alpha.length)], el = document.createElement("div");
+          el.className = "ufo"; el.textContent = ch; const x = 35 + Math.random() * (st.clientWidth - 100);
+          el.style.left = x + "px"; el.style.top = "0px"; st.appendChild(el); ufos.push({ ch: ch, x: x, y: 0, el: el });
+        }
+        for (let i = ufos.length - 1; i >= 0; i--) {
+          ufos[i].y += 4.7; ufos[i].el.style.top = ufos[i].y + "px";
+          if (ufos[i].y > st.clientHeight - 50) {
+            ufos[i].el.remove(); ufos.splice(i, 1);
+            if (loseLife("Base Shields Destroyed!")) return;
+            const badge = st.querySelector(".lives-badge"); if (badge) badge.outerHTML = renderLives();
+          }
+        }
+      }, 50);
+      document.onkeydown = function(e) {
+        if (!playing) return;
+        const idx = ufos.findIndex(function(u) { return u.ch === e.key.toUpperCase(); });
+        if (idx !== -1) {
+          playFx("hit"); const u = ufos[idx], beam = document.createElement("div");
+          beam.className = "laser-beam"; beam.style.left = (u.x + 25) + "px"; beam.style.height = (st.clientHeight - u.y) + "px";
+          st.appendChild(beam); setTimeout(function() { beam.remove(); }, 140);
+          popEffect(u.x, u.y, "💥"); u.el.remove(); ufos.splice(idx, 1); addScore(250);
+        }
+      };
+    }
+
+    function startDragon() {
+      const st = document.getElementById("stage"); let hp = 100, key = "", ms = 3000;
+      function draw() {
+        key = alpha[Math.floor(Math.random() * alpha.length)]; ms = 3000;
+        st.innerHTML = renderLives() + '<div style="font-size:4.2rem;">🐉</div><div style="width:200px;height:12px;background:rgba(255,255,255,0.15);border-radius:8px;margin:0.5rem 0 1rem;overflow:hidden;"><div style="width:' + hp + '%;height:100%;background:var(--bad);"></div></div><div class="letter-orb">' + key + '</div><div class="sec-bar"><div class="sec-fill" id="s-bar"></div></div>';
+      }
+      draw();
+      loopId = setInterval(function() {
+        ms -= 50; const b = document.getElementById("s-bar"); if (b) b.style.width = Math.max(0, (ms / 3000) * 100) + "%";
+        if (ms <= 0 && !loseLife("The Dragon Burned Your Armor!")) draw();
+      }, 50);
+      document.onkeydown = function(e) {
+        if (playing && e.key.toUpperCase() === key) {
+          playFx("hit"); shakeStage(); hp -= 20; popEffect(st.clientWidth / 2 - 20, 60, "⚔️");
+          let bonus = 250; if (hp <= 0) { hp = 100; bonus = 800; popEffect(st.clientWidth / 2 - 20, 60, "👑"); }
+          if (!addScore(bonus)) draw();
+        }
+      };
+    }
+
+    function startDefuse() {
+      const st = document.getElementById("stage"); let code = "", typed = "", ms = 3000;
+      function next() { code = Array.from({ length: 4 }, function() { return alpha[Math.floor(Math.random() * alpha.length)]; }).join(""); typed = ""; ms = 3000; draw(); }
+      function draw() {
+        const html = code.split("").map(function(c, i) { return '<span style="color:' + (i < typed.length ? 'var(--good)' : 'var(--accent)') + '">' + c + '</span>'; }).join(" ");
+        st.innerHTML = renderLives() + '<div style="font-size:3rem;margin-bottom:0.4rem;">💣</div><div class="letter-orb">' + html + '</div><div class="sec-bar"><div class="sec-fill" id="s-bar"></div></div>';
+      }
+      next();
+      loopId = setInterval(function() {
+        ms -= 50; const b = document.getElementById("s-bar"); if (b) b.style.width = Math.max(0, (ms / 3000) * 100) + "%";
+        if (ms <= 0 && !loseLife("Bomb Detonated!")) next();
+      }, 50);
+      document.onkeydown = function(e) {
+        if (!playing) return;
+        if (e.key.toUpperCase() === code[typed.length]) {
+          playFx("click"); typed += e.key.toUpperCase();
+          if (typed === code) { playFx("hit"); popEffect(st.clientWidth / 2 - 20, 60, "✅"); if (!addScore(450)) next(); }
+          else draw();
+        }
+      };
+    }
+
+    const wBox = document.getElementById("writer-box");
+    wBox.value = localStorage.getItem("kb_notes") || "";
+    function countWords() {
+      const t = wBox.value.trim(), w = t ? t.split(/\s+/).length : 0;
+      document.getElementById("w-words").textContent = w; document.getElementById("w-chars").textContent = wBox.value.length; document.getElementById("w-time").textContent = Math.ceil(w / 200) + "m";
+    }
+    countWords();
+    wBox.addEventListener("input", function() { localStorage.setItem("kb_notes", wBox.value); countWords(); });
+    function copyNotes() { navigator.clipboard.writeText(wBox.value); document.getElementById("save-msg").textContent = "Copied!"; }
+    function clearNotes() { if (confirm("Clear notes?")) { wBox.value = ""; localStorage.removeItem("kb_notes"); countWords(); } }
+
+    function openTab(t) {
+      endGame(); closeCoach();
+      ["practice", "games", "writer"].forEach(function(id) {
+        document.getElementById("nav-" + id).classList.toggle("active", id === t);
+        document.getElementById("sec-" + id).classList.toggle("hidden", id !== t);
+      });
+    }
+
+    nextDrill();
+  </script>
+</body>
+</html>
